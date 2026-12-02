@@ -1,0 +1,2 @@
+sudo rm /dev/shm/MicroArmControllerSHM
+sudo rm /dev/shm/sem.MicroArmInitSemaphore

@@ -1,0 +1,9 @@
+sudo ./MicroArmController/bin/dbg_mem --create
+
+sudo ./MicroArmController/bin/system_service --skip-wait
+
+sudo ./MicroArmController/bin/upper_comm -ipa 127.0.0.1
+
+sudo ./MicroArmController/bin/robot_control -dummy all -t 20
+
+sudo ./MicroArmController/bin/program_manager 
