@@ -1,9 +1,33 @@
+// コマンドプロンプトで接続
+ssh pi@10.12.98.34
+
+
+// 接続後各ターミナルで実行
 sudo ./MicroArmController/bin/dbg_mem --create
 
 sudo ./MicroArmController/bin/system_service --skip-wait
 
-sudo ./MicroArmController/bin/upper_comm -ipa 127.0.0.1
+// sudo ./MicroArmController/bin/upper_comm -ipa 127.0.0.1
 
-sudo ./MicroArmController/bin/robot_control -dummy all -t 20
+sudo ./MicroArmController/bin/upper_comm -ipa 10.12.98.34
 
-sudo ./MicroArmController/bin/program_manager 
+
+/////////下記3個から条件により選択///////////////
+// 何用か不明？WSL使用時かも
+// sudo ./MicroArmController/bin/robot_control -dummy all -t 20
+// 本番マイクロアーム接続時
+// sudo ./MicroArmController/bin/robot_control -t 20
+// ダイナミクセルアーム接続時
+sudo ./MicroArmController/bin/robot_control -dynm -dh dyn
+
+sudo ./MicroArmController/bin/program_manager
+
+
+
+
+
+
+// 共有メモリ削除
+sudo rm /dev/shm/MicroArmControllerSHM
+sudo rm /dev/shm/sem.MicroArmInitSemaphore
+
