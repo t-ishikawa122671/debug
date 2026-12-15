@@ -25,10 +25,22 @@ make -C build/opener --no-print-directory
 [ 79%] Built target POSIXPLATFORM
 [ 90%] Built target NVDATA
 [ 95%] Built target SAMPLE_APP
-[ 97%] Linking C executable OpENer
-/usr/bin/ld: cannot find -lcap: No such file or directory
-collect2: error: ld returned 1 exit status
-make[3]: *** [src/ports/POSIX/CMakeFiles/OpENer.dir/build.make:105: src/ports/POSIX/OpENer] Error 1
-make[2]: *** [CMakeFiles/Makefile2:350: src/ports/POSIX/CMakeFiles/OpENer.dir/all] Error 2
-make[1]: *** [Makefile:136: all] Error 2
-make: *** [Makefile:142: opener_lib] Error 2
+[100%] Built target OpENer
+g++ -std=c++17 -Wall -Wextra -O0 -g -Iinclude -I../Lib -Isrc/plc_comm/include -I../Lib/OpENer/source/src -I../Lib/OpENer/source/src/ports -I../Lib/OpENer/source/src/ports/POSIX -I../Lib/OpENer/source/src/ports/POSIX/sample_application -I../Lib/OpENer/source/src/cip -I../Lib/OpENer/source/src/utils -I../Lib/OpENer/source/src/enet_encap -I../Lib/OpENer/source/src/ports/nvdata -DPC_OPENER_ETHERNET_BUFFER_SIZE=512 -DOPENER_CONSUMED_DATA_HAS_RUN_IDLE_HEADER=1 -DOPENER_TRACE_LEVEL=0x0F -c src/plc_comm/src/main.cpp -o build/plc_comm/main.o
+In file included from src/plc_comm/src/main.cpp:5:
+src/plc_comm/include/app/debug_console.hpp:24:73: error: ‘std::vector’ has not been declared
+   24 |     void ParseCommandLine(const std::string& line, std::string& outCmd, std::vector<std::string>& outArgs);
+      |                                                                         ^~~
+src/plc_comm/include/app/debug_console.hpp:24:84: error: expected ‘,’ or ‘...’ before ‘<’ token
+   24 |     void ParseCommandLine(const std::string& line, std::string& outCmd, std::vector<std::string>& outArgs);
+      |                                                                                    ^
+src/plc_comm/include/app/debug_console.hpp:33:33: error: ‘vector’ in namespace ‘std’ does not name a template type
+   33 |     void CmdEipTxSet(const std::vector<std::string>& args);
+      |                                 ^~~~~~
+src/plc_comm/include/app/debug_console.hpp:1:1: note: ‘std::vector’ is defined in header ‘<vector>’; did you forget to #include <vector>’?
+  +++ |+#include <vector>
+    1 | #ifndef PLC_COMM_DEBUG_CONSOLE_HPP
+src/plc_comm/include/app/debug_console.hpp:33:39: error: expected ‘,’ or ‘...’ before ‘<’ token
+   33 |     void CmdEipTxSet(const std::vector<std::string>& args);
+      |                                       ^
+make: *** [Makefile:216: build/plc_comm/main.o] Error 1
