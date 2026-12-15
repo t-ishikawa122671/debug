@@ -1,7 +1,34 @@
-pmtp25-8@PMTP2508:~/projects/MicroArmControllerRP4B/MicroArmController$ make system_manager
-Linking System Manager...
-g++  -o bin/system_manager build/system_manager/main.o build/system_manager/app/process_manager.o build/system_manager/app/dbg/DbgCmdIf.o build/system_manager/app/system_manager.o build/system_manager/app/ipc_manager.o -lboost_system -lboost_thread -lpthread -lrt -lyaml-cpp -ludev -lstdc++fs
-/usr/bin/ld: cannot find -lyaml-cpp: No such file or directory
-/usr/bin/ld: cannot find -ludev: No such file or directory
+pmtp25-8@PMTP2508:~/projects/MicroArmControllerRP4B/MicroArmController$ make
+Checking OpENer source at: ../Lib/OpENer/source
+Running CMake for OpENer...
+cd build/opener && cmake -DOPENER_INSTALL_AS_LIB=ON -DOpENer_PLATFORM=POSIX \
+        -DOpENer_TRACES=OFF \
+    -DOpENer_Device_Config_Vendor_Id=1725 \
+    -DOpENer_Device_Config_Device_Type=43 \
+    -DOpENer_Device_Config_Product_Code=3431 \
+    -DOpENer_Device_Config_Device_Name="MA-CLEI1" \
+    -DOpENer_Device_Major_Version=1 \
+    -DOpENer_Device_Minor_Version=1 \
+    /home/pmtp25-8/projects/MicroArmControllerRP4B/Lib/OpENer/source
+-- Could NOT find Doxygen (missing: DOXYGEN_EXECUTABLE)
+Doxygen needs to be installed to generate the Doxygen documentation
+-- No additional activated objects
+-- Configuring done (0.2s)
+-- Generating done (0.0s)
+-- Build files have been written to: /home/pmtp25-8/projects/MicroArmControllerRP4B/MicroArmController/build/opener
+Running Make for OpENer...
+make -C build/opener --no-print-directory
+[ 11%] Built target Utils
+[ 20%] Built target ENET_ENCAP
+[ 63%] Built target CIP
+[ 70%] Built target PLATFORM_GENERIC
+[ 79%] Built target POSIXPLATFORM
+[ 90%] Built target NVDATA
+[ 95%] Built target SAMPLE_APP
+[ 97%] Linking C executable OpENer
+/usr/bin/ld: cannot find -lcap: No such file or directory
 collect2: error: ld returned 1 exit status
-make: *** [Makefile:156: bin/system_manager] Error 1
+make[3]: *** [src/ports/POSIX/CMakeFiles/OpENer.dir/build.make:105: src/ports/POSIX/OpENer] Error 1
+make[2]: *** [CMakeFiles/Makefile2:350: src/ports/POSIX/CMakeFiles/OpENer.dir/all] Error 2
+make[1]: *** [Makefile:136: all] Error 2
+make: *** [Makefile:142: opener_lib] Error 2
