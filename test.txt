@@ -1,19 +1,7 @@
 pmtp25-8@PMTP2508:~/projects/MicroArmControllerRP4B/MicroArmController$ make system_manager
-g++ -std=c++17 -Wall -Wextra -O0 -g -Iinclude -I../Lib -Isrc/system_manager/include -c src/system_manager/src/main.cpp -o build/system_manager/main.o
-g++ -std=c++17 -Wall -Wextra -O0 -g -Iinclude -I../Lib -Isrc/system_manager/include -c src/system_manager/src/app/ipc_manager.cpp -o build/system_manager/app/ipc_manager.o
-src/system_manager/src/app/ipc_manager.cpp: In member function ‘bool IpcManager::Initialize()’:
-src/system_manager/src/app/ipc_manager.cpp:77:5: warning: exception of type ‘boost::interprocess::bad_alloc’ will be caught by earlier handler [-Wexceptions]
-   77 |     catch (const ipc::bad_alloc& e) {
-      |     ^~~~~
-src/system_manager/src/app/ipc_manager.cpp:62:5: note: for type ‘boost::interprocess::interprocess_exception’
-   62 |     catch (const ipc::interprocess_exception& e) {
-      |     ^~~~~
-g++ -std=c++17 -Wall -Wextra -O0 -g -Iinclude -I../Lib -Isrc/system_manager/include -c src/system_manager/src/app/dbg/DbgCmdIf.cpp -o build/system_manager/app/dbg/DbgCmdIf.o
-g++ -std=c++17 -Wall -Wextra -O0 -g -Iinclude -I../Lib -Isrc/system_manager/include -c src/system_manager/src/app/process_manager.cpp -o build/system_manager/app/process_manager.o
-g++ -std=c++17 -Wall -Wextra -O0 -g -Iinclude -I../Lib -Isrc/system_manager/include -c src/system_manager/src/app/system_manager.cpp -o build/system_manager/app/system_manager.o
-mkdir -p bin
 Linking System Manager...
-g++  -o bin/system_manager build/system_manager/main.o build/system_manager/app/ipc_manager.o build/system_manager/app/dbg/DbgCmdIf.o build/system_manager/app/process_manager.o build/system_manager/app/system_manager.o -lboost_system -lboost_thread -lpthread -lrt -lyaml-cpp -ludev -lstdc++fs
-/usr/bin/x86_64-linux-gnu-ld.bfd: cannot find -lboost_system: No such file or directory
+g++  -o bin/system_manager build/system_manager/main.o build/system_manager/app/process_manager.o build/system_manager/app/dbg/DbgCmdIf.o build/system_manager/app/system_manager.o build/system_manager/app/ipc_manager.o -lboost_system -lboost_thread -lpthread -lrt -lyaml-cpp -ludev -lstdc++fs
+/usr/bin/ld: cannot find -lyaml-cpp: No such file or directory
+/usr/bin/ld: cannot find -ludev: No such file or directory
 collect2: error: ld returned 1 exit status
 make: *** [Makefile:156: bin/system_manager] Error 1
