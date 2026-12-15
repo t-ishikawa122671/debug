@@ -10,5 +10,66 @@ cd build/opener && cmake -DOPENER_INSTALL_AS_LIB=ON -DOpENer_PLATFORM=POSIX \
     -DOpENer_Device_Major_Version=1 \
     -DOpENer_Device_Minor_Version=1 \
     /mnt/projects/MicroArmControllerRP4B/Lib/OpENer/source
-/bin/sh: 1: cmake: not found
-make: *** [Makefile:140: opener_lib] Error 127
+CMake Error at /usr/share/cmake-4.2/Modules/CMakeDetermineSystem.cmake:225 (configure_file):
+  Operation not permitted
+Call Stack (most recent call first):
+  CMakeLists.txt:9 (project)
+
+
+-- The C compiler identification is GNU 15.2.0
+CMake Error at /usr/share/cmake-4.2/Modules/CMakeDetermineCCompiler.cmake:223 (configure_file):
+  Operation not permitted
+Call Stack (most recent call first):
+  CMakeLists.txt:9 (project)
+
+
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - failed
+-- Check for working C compiler: /usr/bin/cc
+-- Check for working C compiler: /usr/bin/cc - works
+-- Detecting C compile features
+-- Detecting C compile features - done
+CMake Error at /usr/share/cmake-4.2/Modules/CMakeTestCCompiler.cmake:80 (configure_file):
+  Operation not permitted
+Call Stack (most recent call first):
+  CMakeLists.txt:9 (project)
+
+
+CMake Error at /usr/share/cmake-4.2/Modules/Internal/CMakeInspectCLinker.cmake:5 (configure_file):
+  Operation not permitted
+Call Stack (most recent call first):
+  CMakeLists.txt:9 (project)
+
+
+CMake Error at CMakeLists.txt:34 (configure_file):
+  Operation not permitted
+
+
+-- Looking for srand
+CMake Error at /usr/share/cmake-4.2/Modules/CheckFunctionExists.cmake:167 (try_compile):
+  SOURCE_FROM_FILE failed to copy
+  "/usr/share/cmake-4.2/Modules/CheckFunctionExists.c": Operation not
+  permitted
+Call Stack (most recent call first):
+  buildsupport/OpENer_function_checks.cmake:7 (check_function_exists)
+  CMakeLists.txt:85 (INCLUDE)
+
+
+-- Looking for srand - not found
+-- Looking for rand
+CMake Error at /usr/share/cmake-4.2/Modules/CheckFunctionExists.cmake:167 (try_compile):
+  SOURCE_FROM_FILE failed to copy
+  "/usr/share/cmake-4.2/Modules/CheckFunctionExists.c": Operation not
+  permitted
+Call Stack (most recent call first):
+  buildsupport/OpENer_function_checks.cmake:8 (check_function_exists)
+  CMakeLists.txt:85 (INCLUDE)
+
+
+-- Looking for rand - not found
+-- Could NOT find Doxygen (missing: DOXYGEN_EXECUTABLE)
+Doxygen needs to be installed to generate the Doxygen documentation
+-- No additional activated objects
+-- Configuring incomplete, errors occurred!
+make: *** [Makefile:140: opener_lib] Error 1
+pmtp25-8@PMTP2508:/mnt/projects/MicroArmControllerRP4B/MicroArmController$
