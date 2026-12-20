@@ -1,0 +1,289 @@
+= マイクロアーム Gazeboシミュレーション 手順書
+:toc: left
+:toclevels: 3
+:sectnums:
+:icons: font
+:source-highlighter: highlight.js
+
+本手順書では、`micro_arm_controller_ros2` を用いたGazeboシミュレーション環境のセットアップ、ビルド、起動、および動作確認の手順を説明します。
+
+== 1. 前提条件・動作確認済み環境
+
+本手順は、Ubuntu 24.04.4 LTS (x86_64) および ROS 2 Jazzy 環境を前提としています。その他のUbuntuやROSのバージョンでは動作未確認です。
+
+[cols="2,2,2,3", options="header"]
+|===
+| コンポーネント | テスト済みバージョン | 用途 | aptパッケージ / 備考
+
+| ROS 2
+| Jazzy
+| ビルド、実行、テスト
+| 公式手順に従ってROS 2 Jazzyをインストール
+
+| colcon
+| colcon-core 0.21.1
+| ビルド
+| `ros-dev-tools`
+
+| g++ (C++17必須)
+| 13.3.0
+| `make`, `colcon build`
+| `g++`
+
+| make
+| 4.3
+| ミネベアミツミ製バイナリ (`dbg_mem`, `robot_control`)
+| `make`
+
+| CMake (3.8以上必須)
+| 3.28.3
+| `colcon build`
+| `cmake`
+
+| Python
+| 3.12.3
+| `sim_plant.py`、規約チェック
+| `python3`
+
+| Boost
+| 1.83 (system, thread, ヘッダ)
+| `make`, `colcon build`
+| `libboost-dev`, `libboost-system-dev`, `libboost-thread-dev`
+
+| yaml-cpp
+| 0.8.0
+| `make` (`robot_control`)
+| `libyaml-cpp-dev`
+
+| libudev
+| 255.4
+| `make` (`robot_control`)
+| `libudev-dev`
+
+| Gazebo Harmonic (gz-sim 8必須)
+| 8.15.0
+| Gazeboオプションのみ
+| `ros-jazzy-ros-gz` (`ros_gz_sim`, `ros_gz_bridge` も自動導入)
+
+| xacro
+| 2.1.1
+| Gazeboオプションのみ
+| `ros-jazzy-xacro`
+
+| robot_state_publisher
+| 3.3.4
+| Gazeboオプションのみ
+| `ros-jazzy-robot-state-publisher`
+
+| clang-tidy, clang-query (LLVM 18必須)
+| 18.1.3
+| 規約チェックのみ
+| `clang-tidy-18`, `clang-tools-18` (`/usr/lib/llvm-18/bin` を参照)
+
+| cppcheck
+| 2.13.0
+| 規約チェック
+| `cppcheck`
+|===
+
+NOTE: Gazebo関連パッケージはGazeboシミュレーションを使用する場合のみ必要です。`sim_plant.py` を使用する場合は不要です。
+
+== 2. セットアップ（初回のみ）
+
+以下では、標準のcolconワークスペース構成（`<path/to/workspace>` 配下に `src/` およびビルド後の `install/` が配置される構成）を前提としています。
+
+=== 2.1 依存パッケージのインストール
+
+[source,bash]
+----
+sudo apt update
+sudo apt install ros-dev-tools g++ make cmake python3 \
+  libboost-dev libboost-system-dev libboost-thread-dev libyaml-cpp-dev libudev-dev \
+  ros-jazzy-ros-gz ros-jazzy-xacro ros-jazzy-robot-state-publisher \
+  clang-tidy-18 clang-tools-18 cppcheck
+----
+
+=== 2.2 リポジトリのクローン
+
+`micro_arm_description` はサブモジュール化されているため、`--recurse-submodules` オプションを付けてクローンします。
+
+[source,bash]
+----
+mkdir -p <path/to/workspace>/src && cd <path/to/workspace>/src
+git clone --recurse-submodules git@ssh.bitbucket.org:qibitech/micro_arm_controller_ros2.git
+----
+
+TIP: すでにフラグなしでクローン済みの場合は、`git submodule update --init` を実行してください。
+
+=== 2.3 旧レイアウトからの移行（該当者のみ）
+
+以前の環境で `micro_arm_description` を別リポジトリとして並置していた場合、同名パッケージの重複により `colcon build` が失敗します。既存ワークスペースでは以下を実行してください。
+
+[source,bash]
+----
+git -C src/micro_arm_controller_ros2 pull
+git -C src/micro_arm_controller_ros2 submodule update --init
+
+# 未コミット・未プッシュの変更がないことを確認してから旧フォルダを削除
+rm -rf <old micro_arm_description folder next to this repo>
+
+# 古いビルドキャッシュを削除（"source directory does not exist" エラー防止）
+rm -rf build/micro_arm_description install/micro_arm_description
+----
+
+== 3. ビルド手順
+
+=== 3.1 ミネベアミツミ製バイナリのビルド
+
+共有メモリ作成用ツール（`dbg_mem`）およびロボット制御本体（`robot_control`）をビルドします。
+
+[source,bash]
+----
+cd <path/to/workspace>/src/micro_arm_controller_ros2/MicroArmControllerRP4B/MicroArmController
+make BIN_DIR=bin-pc BUILD_DIR=build-pc dbg_mem robot_control
+----
+
+ビルド後、`bin-pc/dbg_mem` および `bin-pc/robot_control` が生成されていることを確認してください。
+
+=== 3.2 ROS 2 パッケージのビルド
+
+[source,bash]
+----
+cd <path/to/workspace>
+source /opt/ros/jazzy/setup.bash
+colcon build --packages-select micro_arm_description micro_arm_gazebo_simulation micro_arm_ros_interfaces micro_arm_ros_comm
+source install/setup.bash
+----
+
+== 4. 起動・実行手順（4ターミナル構成）
+
+`<path/to/workspace>` をルートとして **4つのターミナル** を開き、必ず以下の順番で起動してください。
+
+[cols="1,2,5", options="header"]
+|===
+| # | 役割 | 実行コマンド
+
+| ターミナル1
+| SHM（共有メモリ作成）
+| `cd src/micro_arm_controller_ros2/MicroArmControllerRP4B/MicroArmController && ./bin-pc/dbg_mem --create`
+
+| ターミナル2
+| `robot_control`
+| `./bin-pc/robot_control -gz --default-params` （ターミナル1と同じディレクトリで実行）
+
+| ターミナル3
+| Gazebo + SHMブリッジ
+| `source install/setup.bash && ros2 launch micro_arm_gazebo_simulation micro_arm_gazebo_simulation.launch.py`
+
+| ターミナル4
+| `ros_comm_node`
+| `source install/setup.bash && ros2 launch micro_arm_ros_comm ros_comm_node.launch.py`
+|===
+
+=== 4.1 起動時のオプション（ターミナル3）
+
+* `gui:=false` : GazeboのGUIを表示せずにヘッドレス起動します。
+* `start_node:=false` : Gazeboのみを起動します。
+
+=== 4.2 起動・運用時の重要な注意点
+
+* **起動タイミング**: ターミナル3（Gazebo + SHMブリッジ）は、ターミナル2（`robot_control`）の起動から **約9秒以内** に開始してください。
+* **復旧メッセージの確認**: ターミナル3と4の起動後、ターミナル2に `[Comm] Recovery: ReadCurrentState succeeded` が表示されることを確認してください。
+* **二重起動の禁止**: `upper_comm` や2つ目の `ros_comm_node` を同時に起動しないでください。`cmd_result` の破棄・二重表示、または `ERR_BUSY` によるコマンド拒否の原因となります。
++
+[source,bash]
+----
+# 起動数が 1 であることを確認
+ros2 node list | grep -c ros_comm_node
+----
+* **トピックの出力タイミング**: `/joint_states`（およびTF）は、ターミナル4（`ros_comm_node`）を起動した後に出力されます。
+
+== 5. 動作確認手順
+
+=== 5.1 ROS 2 トピック一覧（`/micro_arm` 名前空間）
+
+別のターミナルを開き、`source install/setup.bash` を実行した上で以下のトピックを確認・操作します。
+
+[cols="3,3,1,4", options="header"]
+|===
+| トピック | 型 | 方向 | 用途
+
+| `/micro_arm/servo_cmd`
+| `ServoCmd`
+| 入力
+| サーボON / OFF
+
+| `/micro_arm/joint_angle_cmd`
+| `JointAngleCmd`
+| 入力
+| 関節角移動 (rad)
+
+| `/micro_arm/tcp_pose_cmd`
+| `TcpPoseCmd`
+| 入力
+| TCP移動 (m, rad)
+
+| `/micro_arm/cmd_result`
+| `CommandResult`
+| 出力
+| 各コマンドの進捗・結果
+
+| `/micro_arm/robot_state`
+| `RobotState`
+| 出力
+| 関節角、TCP、`servo_on`、`joint_state_valid`
+
+| `/joint_states`
+| `sensor_msgs/JointState`
+| 出力
+| 関節状態 (rad)
+|===
+
+=== 5.2 動作パラメータ変更・挙動確認の例
+
+速度や加減速時間を変更してGazebo上の挙動を確認するコマンド例です。
+
+[source,bash]
+----
+ros2 topic pub --once -w 1 /micro_arm/motion_params_cmd \
+  micro_arm_ros_interfaces/msg/MotionParamsCmd \
+  "{request_id: 5, speed_percent: 30.0, accel_time: 0.5}"
+----
+
+== 6. 停止とクリーンアップ
+
+1. 各ターミナルで `Ctrl+C` を押してプロセスを終了します。
+2. `robot_control` がハングした場合は `kill -9 <pid>` で強制終了します。
+3. 次回起動前に古い共有メモリが残っている場合は、以下を実行して削除し、再度ターミナル1（`dbg_mem --create`）からやり直してください。
+
+[source,bash]
+----
+rm -f /dev/shm/MicroArmControllerSHM /dev/shm/MicroArmGazeboSHM /dev/shm/sem.MicroArmInitSemaphore
+----
+
+== 7. 補足：Gazeboを使わない確認手段
+
+=== 7.1 単体テストの実行（SHM・Gazebo不要）
+
+`micro_arm_ros_interfaces` および `micro_arm_ros_comm` の単体テストは、共有メモリ・`robot_control`・Gazeboなしで実行できます。
+
+[source,bash]
+----
+cd <path/to/workspace>
+source /opt/ros/jazzy/setup.bash
+colcon build --packages-select micro_arm_ros_interfaces micro_arm_ros_comm
+AMENT_CPPCHECK_ALLOW_SLOW_VERSIONS=1 colcon test --packages-select micro_arm_ros_interfaces micro_arm_ros_comm
+----
+
+NOTE: ミネベアミツミ製コード（`robot_control`, `upper_comm`）は単体テストの対象外です。Gazeboシミュレーションまたは `sim_plant.py` で確認してください。
+
+=== 7.2 コーディング規約チェック
+
+[source,bash]
+----
+python3 src/micro_arm_controller_ros2/scripts/check_standards.py \
+  src/micro_arm_controller_ros2/micro_arm_ros_comm \
+  src/micro_arm_controller_ros2/micro_arm_ros_interfaces \
+  --extra-include "install/micro_arm_ros_interfaces/include/micro_arm_ros_interfaces"
+----
+```[cite: 1]
