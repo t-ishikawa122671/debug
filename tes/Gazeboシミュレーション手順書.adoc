@@ -1,217 +1,277 @@
-= マイクロアーム Gazeboシミュレーション 手順書
+= マイクロアーム Gazeboシミュレーション 手順書（Windows / WSL2版）
 :toc: left
 :toclevels: 3
 :sectnums:
 :icons: font
 :source-highlighter: highlight.js
 
-本手順書では、`micro_arm_controller_ros2` を用いたGazeboシミュレーション環境のセットアップ、ビルド、起動、および動作確認の手順を説明します。
+本手順書は、Windows PC 上の **WSL2 (Ubuntu 24.04 LTS)** を使用して、マイクロアームの Gazebo シミュレーション環境を構築し、動作確認を行うための手順をまとめたものです。
+開発系の新入社員の方でも手順通りに進めることで、環境構築からアームの動作確認まで完了できるように構成しています。
 
-== 1. 前提条件・動作確認済み環境
+== 1. 全体構成と前提環境
 
-本手順は、Ubuntu 24.04.4 LTS (x86_64) および ROS 2 Jazzy 環境を前提としています。その他のUbuntuやROSのバージョンでは動作未確認です。
+Windows 上の WSL2（Ubuntu 24.04）内で、以下の 4 つのプロセスを連携させてシミュレーションを行います。
+実機は使用せず、共有メモリ（SHM）を介して制御プロセスと Gazebo を接続します。
 
-[cols="2,2,2,3", options="header"]
+[cols="2,3", options="header"]
 |===
-| コンポーネント | テスト済みバージョン | 用途 | aptパッケージ / 備考
+| 項目 | 指定バージョン / 内容
+
+| ホスト OS
+| Windows 11（または Windows 10 22H2 以降）
+
+| 仮想環境
+| WSL2（Windows Subsystem for Linux 2）
+
+| ゲスト OS
+| Ubuntu 24.04.4 LTS (x86_64)
 
 | ROS 2
-| Jazzy
-| ビルド、実行、テスト
-| 公式手順に従ってROS 2 Jazzyをインストール
+| Jazzy Jalisco
 
-| colcon
-| colcon-core 0.21.1
-| ビルド
-| `ros-dev-tools`
-
-| g++ (C++17必須)
-| 13.3.0
-| `make`, `colcon build`
-| `g++`
-
-| make
-| 4.3
-| ミネベアミツミ製バイナリ (`dbg_mem`, `robot_control`)
-| `make`
-
-| CMake (3.8以上必須)
-| 3.28.3
-| `colcon build`
-| `cmake`
-
-| Python
-| 3.12.3
-| `sim_plant.py`、規約チェック
-| `python3`
-
-| Boost
-| 1.83 (system, thread, ヘッダ)
-| `make`, `colcon build`
-| `libboost-dev`, `libboost-system-dev`, `libboost-thread-dev`
-
-| yaml-cpp
-| 0.8.0
-| `make` (`robot_control`)
-| `libyaml-cpp-dev`
-
-| libudev
-| 255.4
-| `make` (`robot_control`)
-| `libudev-dev`
-
-| Gazebo Harmonic (gz-sim 8必須)
-| 8.15.0
-| Gazeboオプションのみ
-| `ros-jazzy-ros-gz` (`ros_gz_sim`, `ros_gz_bridge` も自動導入)
-
-| xacro
-| 2.1.1
-| Gazeboオプションのみ
-| `ros-jazzy-xacro`
-
-| robot_state_publisher
-| 3.3.4
-| Gazeboオプションのみ
-| `ros-jazzy-robot-state-publisher`
-
-| clang-tidy, clang-query (LLVM 18必須)
-| 18.1.3
-| 規約チェックのみ
-| `clang-tidy-18`, `clang-tools-18` (`/usr/lib/llvm-18/bin` を参照)
-
-| cppcheck
-| 2.13.0
-| 規約チェック
-| `cppcheck`
+| シミュレータ
+| Gazebo Harmonic（`gz-sim 8`）
 |===
 
-NOTE: Gazebo関連パッケージはGazeboシミュレーションを使用する場合のみ必要です。`sim_plant.py` を使用する場合は不要です。
+NOTE: Gazebo Harmonic は `ros-jazzy-ros-gz` パッケージに含まれているため、後述の手順で一括インストールされます。
 
-== 2. セットアップ（初回のみ）
+== 2. WSL2 と Ubuntu 24.04 のセットアップ（初回のみ）
 
-以下では、標準のcolconワークスペース構成（`<path/to/workspace>` 配下に `src/` およびビルド後の `install/` が配置される構成）を前提としています。
+すでに WSL2 上に Ubuntu 24.04 が導入されている場合は、<<sec-ros2-install>> へ進んでください。
 
-=== 2.1 依存パッケージのインストール
+=== 2.1 WSL2 と Ubuntu 24.04 のインストール
+
+Windows の **PowerShell**（またはコマンドプロンプト）を **管理者として実行** し、以下のコマンドを入力します。
+
+[source,powershell]
+----
+wsl --install -d Ubuntu-24.04
+----
+
+インストール完了後、指示に従って **PC を再起動** してください。
+再起動すると自動で Ubuntu の端末が開くので、任意の **UNIX ユーザー名** と **パスワード** を設定します（パスワード入力時は画面に文字が表示されませんが、正常に入力されています）。
+
+=== 2.2 動作確認（WSL2 と GUI 表示）
+
+Windows の PowerShell で以下を実行し、Ubuntu 24.04 の `VERSION` が `2` であることを確認します。
+
+[source,powershell]
+----
+wsl -l -v
+----
+
+* **確認ポイント**: `Ubuntu-24.04` の行に `Running` または `Stopped` と表示され、VERSION 列が `2` になっていれば成功です。
+
+次に、Windows のスタートメニューから **Ubuntu 24.04** を起動し、OS のバージョンを確認します。
+
+[source,bash]
+----
+lsb_release -a
+----
+
+* **確認ポイント**: `Release: 24.04` と表示されていれば成功です。
+
+[[sec-ros2-install]]
+== 3. ROS 2 Jazzy と Gazebo Harmonic のインストール（初回のみ）
+
+ここからのコマンドは、すべて **WSL2 の Ubuntu 24.04 ターミナル** 上で実行します。
+
+=== 3.1 ロケールとリポジトリの設定
+
+[source,bash]
+----
+sudo apt update && sudo apt install -y locales curl gnupg lsb-release
+sudo locale-gen en_US en_US.UTF-8
+sudo update-locale LC_ALL=en_US.UTF-8 LANG=en_US.UTF-8
+export LANG=en_US.UTF-8
+
+# Ubuntu の universe リポジトリを有効化
+sudo apt install -y software-properties-common
+sudo add-apt-repository -y universe
+
+# ROS 2 の GPG キーとリポジトリを追加
+sudo curl -sSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key -o /usr/share/keyrings/ros-archive-keyring.gpg
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/ros-archive-keyring.gpg] http://packages.ros.org/ros2/ubuntu $(. /etc/os-release && echo $UBUNTU_CODENAME) main" | sudo tee /etc/apt/sources.list.d/ros2.list > /dev/null
+----
+
+=== 3.2 ROS 2 Jazzy と依存パッケージ・Gazebo のインストール
+
+ROS 2 Jazzy 本体、および Gazebo Harmonic（`ros-jazzy-ros-gz`）と開発に必要なライブラリ・ツールを一括でインストールします。
 
 [source,bash]
 ----
 sudo apt update
-sudo apt install ros-dev-tools g++ make cmake python3 \
-  libboost-dev libboost-system-dev libboost-thread-dev libyaml-cpp-dev libudev-dev \
+sudo apt install -y ros-jazzy-desktop \
+  ros-dev-tools g++ make cmake python3 \
+  libboost-dev libboost-system-dev libboost-thread-dev \
+  libyaml-cpp-dev libudev-dev \
   ros-jazzy-ros-gz ros-jazzy-xacro ros-jazzy-robot-state-publisher \
   clang-tidy-18 clang-tools-18 cppcheck
 ----
 
-=== 2.2 リポジトリのクローン
+=== 3.3 インストール確認
 
-`micro_arm_description` はサブモジュール化されているため、`--recurse-submodules` オプションを付けてクローンします。
+以下のコマンドで ROS 2 と Gazebo が正しく導入されたか確認します。
 
 [source,bash]
 ----
-mkdir -p <path/to/workspace>/src && cd <path/to/workspace>/src
+source /opt/ros/jazzy/setup.bash
+ros2 --help | head -n 5
+gz sim --version
+----
+
+* **確認ポイント**:
+  * `ros2` のヘルプメッセージが表示されること。
+  * Gazebo のバージョンとして `Gazebo Sim, version 8.x.x` が表示されること。
+
+=== 3.4 ターミナル起動時の自動読み込み設定（推奨）
+
+毎回 `source /opt/ros/jazzy/setup.bash` を打つ手間を省くため、`.bashrc` に追記します。
+
+[source,bash]
+----
+echo "source /opt/ros/jazzy/setup.bash" >> ~/.bashrc
+source ~/.bashrc
+----
+
+== 4. ソースコードの取得とビルド（初回のみ）
+
+=== 4.1 ワークスペースの作成とクローン
+
+標準の colcon ワークスペース構成（例：`~/micro_arm_ws/src`）を作成し、サブモジュール込みでリポジトリをクローンします。
+
+[source,bash]
+----
+mkdir -p ~/micro_arm_ws/src
+cd ~/micro_arm_ws/src
 git clone --recurse-submodules git@ssh.bitbucket.org:qibitech/micro_arm_controller_ros2.git
 ----
 
-TIP: すでにフラグなしでクローン済みの場合は、`git submodule update --init` を実行してください。
+TIP: もし `--recurse-submodules` を付けずにクローンしてしまった場合は、`cd ~/micro_arm_ws/src/micro_arm_controller_ros2 && git submodule update --init` を実行してください。
 
-=== 2.3 旧レイアウトからの移行（該当者のみ）
+=== 4.2 ミネベアミツミ製バイナリのビルド
 
-以前の環境で `micro_arm_description` を別リポジトリとして並置していた場合、同名パッケージの重複により `colcon build` が失敗します。既存ワークスペースでは以下を実行してください。
-
-[source,bash]
-----
-git -C src/micro_arm_controller_ros2 pull
-git -C src/micro_arm_controller_ros2 submodule update --init
-
-# 未コミット・未プッシュの変更がないことを確認してから旧フォルダを削除
-rm -rf <old micro_arm_description folder next to this repo>
-
-# 古いビルドキャッシュを削除（"source directory does not exist" エラー防止）
-rm -rf build/micro_arm_description install/micro_arm_description
-----
-
-== 3. ビルド手順
-
-=== 3.1 ミネベアミツミ製バイナリのビルド
-
-共有メモリ作成用ツール（`dbg_mem`）およびロボット制御本体（`robot_control`）をビルドします。
+共有メモリ作成ツール（`dbg_mem`）およびロボット制御本体（`robot_control`）をビルドします。
 
 [source,bash]
 ----
-cd <path/to/workspace>/src/micro_arm_controller_ros2/MicroArmControllerRP4B/MicroArmController
+cd ~/micro_arm_ws/src/micro_arm_controller_ros2/MicroArmControllerRP4B/MicroArmController
 make BIN_DIR=bin-pc BUILD_DIR=build-pc dbg_mem robot_control
+ls -l bin-pc/dbg_mem bin-pc/robot_control
 ----
 
-ビルド後、`bin-pc/dbg_mem` および `bin-pc/robot_control` が生成されていることを確認してください。
+* **確認ポイント**: `ls -l` の結果として、`bin-pc/dbg_mem` と `bin-pc/robot_control` の 2 ファイルが表示されれば成功です。
 
-=== 3.2 ROS 2 パッケージのビルド
+=== 4.3 ROS 2 パッケージのビルド
+
+ワークスペースのルート（`~/micro_arm_ws`）に戻り、ROS 2 パッケージをビルドします。
 
 [source,bash]
 ----
-cd <path/to/workspace>
-source /opt/ros/jazzy/setup.bash
+cd ~/micro_arm_ws
 colcon build --packages-select micro_arm_description micro_arm_gazebo_simulation micro_arm_ros_interfaces micro_arm_ros_comm
 source install/setup.bash
 ----
 
-== 4. 起動・実行手順（4ターミナル構成）
+* **確認ポイント**: 最後に `Summary: 4 packages finished` と表示され、エラーが出ていなければ成功です。
 
-`<path/to/workspace>` をルートとして **4つのターミナル** を開き、必ず以下の順番で起動してください。
+NOTE: 以前から古いレイアウト（`micro_arm_description` を別リポジトリで並置）を使っている場合は、重複エラーを防ぐために旧フォルダと `build/micro_arm_description`・`install/micro_arm_description` を削除してからビルドしてください。
 
-[cols="1,2,5", options="header"]
+== 5. シミュレーションの起動（4ターミナル構成）
+
+WSL2 の Ubuntu ターミナルを **4 つ（または Windows Terminal のタブを 4 枚）** 開きます。
+必ず **ターミナル 1 → 2 → 3 → 4 の順番** で実行してください。
+
+WARNING: **ターミナル 3（Gazebo）は、ターミナル 2（`robot_control`）を起動してから約 9 秒以内に起動してください。** 時間が空きすぎると接続タイムアウトになる場合があります。
+
+[cols="1,2,4,3", options="header"]
 |===
-| # | 役割 | 実行コマンド
+| 順番 | 役割 | 実行コマンド | 起動成功の確認ポイント
 
-| ターミナル1
-| SHM（共有メモリ作成）
-| `cd src/micro_arm_controller_ros2/MicroArmControllerRP4B/MicroArmController && ./bin-pc/dbg_mem --create`
+| 1
+| SHM（共有メモリ）作成
+| `cd ~/micro_arm_ws/src/micro_arm_controller_ros2/MicroArmControllerRP4B/MicroArmController && ./bin-pc/dbg_mem --create`
+| エラーが出ずにプロンプトに戻ること
 
-| ターミナル2
-| `robot_control`
-| `./bin-pc/robot_control -gz --default-params` （ターミナル1と同じディレクトリで実行）
+| 2
+| `robot_control` 起動
+| `cd ~/micro_arm_ws/src/micro_arm_controller_ros2/MicroArmControllerRP4B/MicroArmController && ./bin-pc/robot_control -gz --default-params`
+| `[GazeboComm] Shared memory created` と表示されること
 
-| ターミナル3
-| Gazebo + SHMブリッジ
-| `source install/setup.bash && ros2 launch micro_arm_gazebo_simulation micro_arm_gazebo_simulation.launch.py`
+| 3
+| Gazebo + SHMブリッジ起動
+| `cd ~/micro_arm_ws && source install/setup.bash && ros2 launch micro_arm_gazebo_simulation micro_arm_gazebo_simulation.launch.py`
+| Windows 画面に Gazebo のウィンドウが開き、アームが表示されること
 
-| ターミナル4
-| `ros_comm_node`
-| `source install/setup.bash && ros2 launch micro_arm_ros_comm ros_comm_node.launch.py`
+| 4
+| `ros_comm_node` 起動
+| `cd ~/micro_arm_ws && source install/setup.bash && ros2 launch micro_arm_ros_comm ros_comm_node.launch.py`
+| ターミナル 2 に `[Comm] Recovery: ReadCurrentState succeeded` と表示されること
 |===
 
-=== 4.1 起動時のオプション（ターミナル3）
+=== 5.1 起動時の注意点
 
-* `gui:=false` : GazeboのGUIを表示せずにヘッドレス起動します。
-* `start_node:=false` : Gazeboのみを起動します。
-
-=== 4.2 起動・運用時の重要な注意点
-
-* **起動タイミング**: ターミナル3（Gazebo + SHMブリッジ）は、ターミナル2（`robot_control`）の起動から **約9秒以内** に開始してください。
-* **復旧メッセージの確認**: ターミナル3と4の起動後、ターミナル2に `[Comm] Recovery: ReadCurrentState succeeded` が表示されることを確認してください。
-* **二重起動の禁止**: `upper_comm` や2つ目の `ros_comm_node` を同時に起動しないでください。`cmd_result` の破棄・二重表示、または `ERR_BUSY` によるコマンド拒否の原因となります。
+* **二重起動の禁止**: `upper_comm` や 2 つ目の `ros_comm_node` を同時に起動しないでください。コマンド結果（`cmd_result`）が破棄されたり、`ERR_BUSY` で拒否されたりする原因になります。
+* **GUI が重い・表示されない場合**: WSL2 環境で Gazebo の 3D 描画が極端に重い、または起動しない場合は、ターミナル 3 のコマンドに `gui:=false` を付けてヘッドレス起動できます。
 +
 [source,bash]
 ----
-# 起動数が 1 であることを確認
+ros2 launch micro_arm_gazebo_simulation micro_arm_gazebo_simulation.launch.py gui:=false
+----
+
+== 6. 動作確認（コマンド送信と挙動確認）
+
+**5 つ目のターミナル** を開き、以下の手順で実際にアームを動かして確認します。
+
+=== 6.1 起動ノード数の確認
+
+[source,bash]
+----
+cd ~/micro_arm_ws
+source install/setup.bash
 ros2 node list | grep -c ros_comm_node
 ----
-* **トピックの出力タイミング**: `/joint_states`（およびTF）は、ターミナル4（`ros_comm_node`）を起動した後に出力されます。
 
-== 5. 動作確認手順
+* **確認ポイント**: 出力が `1` であれば正常です（`2` 以上の場合は二重起動しているため、余分なプロセスを停止してください）。
 
-=== 5.1 ROS 2 トピック一覧（`/micro_arm` 名前空間）
+=== 6.2 サーボ ON の実行
 
-別のターミナルを開き、`source install/setup.bash` を実行した上で以下のトピックを確認・操作します。
+コマンド送信前に、必ずサーボを ON にします（OFF のままだと `result_code 7 = PERMISSION_DENIED` で拒否されます）。
+
+[source,bash]
+----
+ros2 topic pub --once -w 1 /micro_arm/servo_cmd micro_arm_ros_interfaces/msg/ServoCmd "{request_id: 1, 'on': true}"
+----
+
+=== 6.3 関節角度指令の送信（アームを動かす）
+
+実行結果のログをバックグラウンドで表示しつつ、関節角度の移動指令を送信します。
+
+[source,bash]
+----
+# 結果表示を開始（バックグラウンド実行）
+ros2 topic echo /micro_arm/cmd_result &
+
+# 関節角移動指令を送信（単位: rad）
+ros2 topic pub --once -w 1 /micro_arm/joint_angle_cmd micro_arm_ros_interfaces/msg/JointAngleCmd "{request_id: 2, angles: [0.2, 0.4, -0.6, 0.0, 0.8, 0.0], speed_percent: 30.0}"
+----
+
+* **確認ポイント**:
+  * Gazebo 画面上でマイクロアームが指定の姿勢へ滑らかに動くこと。
+  * ターミナルに `request_id: 2` に対する `ACCEPTED`、続いて `FINISHED` が表示されること。
+
+NOTE: 次の移動コマンドを送る前に必ず `FINISHED` を待ってください。動作中に送ると `ERR_BUSY` で拒否されます。確認が終わったら `kill %1`（または `fg` → `Ctrl+C`）でバックグラウンドの `echo` を終了します。
+
+=== 6.4 主要トピック一覧（`/micro_arm` 名前空間）
 
 [cols="3,3,1,4", options="header"]
 |===
-| トピック | 型 | 方向 | 用途
+| トピック名 | 型 | 方向 | 用途
 
 | `/micro_arm/servo_cmd`
 | `ServoCmd`
 | 入力
-| サーボON / OFF
+| サーボ ON / OFF
 
 | `/micro_arm/joint_angle_cmd`
 | `JointAngleCmd`
@@ -221,7 +281,7 @@ ros2 node list | grep -c ros_comm_node
 | `/micro_arm/tcp_pose_cmd`
 | `TcpPoseCmd`
 | 入力
-| TCP移動 (m, rad)
+| TCP 移動 (m, rad)
 
 | `/micro_arm/cmd_result`
 | `CommandResult`
@@ -236,54 +296,32 @@ ros2 node list | grep -c ros_comm_node
 | `/joint_states`
 | `sensor_msgs/JointState`
 | 出力
-| 関節状態 (rad)
+| 関節状態 (rad) ※ターミナル4起動後に出力
 |===
 
-=== 5.2 動作パラメータ変更・挙動確認の例
+== 7. 停止とクリーンアップ
 
-速度や加減速時間を変更してGazebo上の挙動を確認するコマンド例です。
-
-[source,bash]
-----
-ros2 topic pub --once -w 1 /micro_arm/motion_params_cmd \
-  micro_arm_ros_interfaces/msg/MotionParamsCmd \
-  "{request_id: 5, speed_percent: 30.0, accel_time: 0.5}"
-----
-
-== 6. 停止とクリーンアップ
-
-1. 各ターミナルで `Ctrl+C` を押してプロセスを終了します。
-2. `robot_control` がハングした場合は `kill -9 <pid>` で強制終了します。
-3. 次回起動前に古い共有メモリが残っている場合は、以下を実行して削除し、再度ターミナル1（`dbg_mem --create`）からやり直してください。
+1. ターミナル 4 → 3 → 2 の順に `Ctrl+C` を押して各プロセスを終了します。
+2. `robot_control` がハングして終了しない場合は、別ターミナルで `ps aux | grep robot_control` を実行して PID を調べ、`kill -9 <PID>` で強制終了します。
+3. 次回起動前に古い共有メモリが残っている場合は、以下のコマンドで削除してからターミナル 1（`dbg_mem --create`）をやり直してください。
 
 [source,bash]
 ----
 rm -f /dev/shm/MicroArmControllerSHM /dev/shm/MicroArmGazeboSHM /dev/shm/sem.MicroArmInitSemaphore
 ----
 
-== 7. 補足：Gazeboを使わない確認手段
+== 8. 補足：Gazeboを使わない確認手段
 
-=== 7.1 単体テストの実行（SHM・Gazebo不要）
-
-`micro_arm_ros_interfaces` および `micro_arm_ros_comm` の単体テストは、共有メモリ・`robot_control`・Gazeboなしで実行できます。
+Gazebo の起動確認とは別に、コードの単体テストを実行したい場合は以下のコマンドを使用します（共有メモリ・`robot_control`・Gazebo は不要です）。
 
 [source,bash]
 ----
-cd <path/to/workspace>
-source /opt/ros/jazzy/setup.bash
+cd ~/micro_arm_ws
 colcon build --packages-select micro_arm_ros_interfaces micro_arm_ros_comm
 AMENT_CPPCHECK_ALLOW_SLOW_VERSIONS=1 colcon test --packages-select micro_arm_ros_interfaces micro_arm_ros_comm
+colcon test-result --verbose
 ----
+```[cite: 1, 2]
 
-NOTE: ミネベアミツミ製コード（`robot_control`, `upper_comm`）は単体テストの対象外です。Gazeboシミュレーションまたは `sim_plant.py` で確認してください。
-
-=== 7.2 コーディング規約チェック
-
-[source,bash]
-----
-python3 src/micro_arm_controller_ros2/scripts/check_standards.py \
-  src/micro_arm_controller_ros2/micro_arm_ros_comm \
-  src/micro_arm_controller_ros2/micro_arm_ros_interfaces \
-  --extra-include "install/micro_arm_ros_interfaces/include/micro_arm_ros_interfaces"
-----
-```[cite: 1]
+---
+もし「特定のステップでエラーが出た（例：Gazebo のウィンドウが開かない、SSH クローンで弾かれる、ビルドエラーが出る）」などの状況があれば、そのまま教えていただければ切り分け手順をご案内します。
