@@ -1,4 +1,4 @@
-pmtp25-8@PMTP2508:~/projects/MicroArmControllerRP4B/MicroArmController$ make
+pmtp25-8@PMTP2508:~/projects/ros2_sim/MicroArmControllerRP4B/MicroArmController$ make all
 Checking OpENer source at: ../Lib/OpENer/source
 Running CMake for OpENer...
 cd build/opener && cmake -DOPENER_INSTALL_AS_LIB=ON -DOpENer_PLATFORM=POSIX \
@@ -9,38 +9,7 @@ cd build/opener && cmake -DOPENER_INSTALL_AS_LIB=ON -DOpENer_PLATFORM=POSIX \
     -DOpENer_Device_Config_Device_Name="MA-CLEI1" \
     -DOpENer_Device_Major_Version=1 \
     -DOpENer_Device_Minor_Version=1 \
-    /home/pmtp25-8/projects/MicroArmControllerRP4B/Lib/OpENer/source
--- Could NOT find Doxygen (missing: DOXYGEN_EXECUTABLE)
-Doxygen needs to be installed to generate the Doxygen documentation
--- No additional activated objects
--- Configuring done (0.2s)
--- Generating done (0.0s)
--- Build files have been written to: /home/pmtp25-8/projects/MicroArmControllerRP4B/MicroArmController/build/opener
-Running Make for OpENer...
-make -C build/opener --no-print-directory
-[ 11%] Built target Utils
-[ 20%] Built target ENET_ENCAP
-[ 63%] Built target CIP
-[ 70%] Built target PLATFORM_GENERIC
-[ 79%] Built target POSIXPLATFORM
-[ 90%] Built target NVDATA
-[ 95%] Built target SAMPLE_APP
-[100%] Built target OpENer
-g++ -std=c++17 -Wall -Wextra -O0 -g -Iinclude -I../Lib -Isrc/plc_comm/include -I../Lib/OpENer/source/src -I../Lib/OpENer/source/src/ports -I../Lib/OpENer/source/src/ports/POSIX -I../Lib/OpENer/source/src/ports/POSIX/sample_application -I../Lib/OpENer/source/src/cip -I../Lib/OpENer/source/src/utils -I../Lib/OpENer/source/src/enet_encap -I../Lib/OpENer/source/src/ports/nvdata -DPC_OPENER_ETHERNET_BUFFER_SIZE=512 -DOPENER_CONSUMED_DATA_HAS_RUN_IDLE_HEADER=1 -DOPENER_TRACE_LEVEL=0x0F -c src/plc_comm/src/main.cpp -o build/plc_comm/main.o
-In file included from src/plc_comm/src/main.cpp:5:
-src/plc_comm/include/app/debug_console.hpp:24:73: error: ‘std::vector’ has not been declared
-   24 |     void ParseCommandLine(const std::string& line, std::string& outCmd, std::vector<std::string>& outArgs);
-      |                                                                         ^~~
-src/plc_comm/include/app/debug_console.hpp:24:84: error: expected ‘,’ or ‘...’ before ‘<’ token
-   24 |     void ParseCommandLine(const std::string& line, std::string& outCmd, std::vector<std::string>& outArgs);
-      |                                                                                    ^
-src/plc_comm/include/app/debug_console.hpp:33:33: error: ‘vector’ in namespace ‘std’ does not name a template type
-   33 |     void CmdEipTxSet(const std::vector<std::string>& args);
-      |                                 ^~~~~~
-src/plc_comm/include/app/debug_console.hpp:1:1: note: ‘std::vector’ is defined in header ‘<vector>’; did you forget to #include <vector>’?
-  +++ |+#include <vector>
-    1 | #ifndef PLC_COMM_DEBUG_CONSOLE_HPP
-src/plc_comm/include/app/debug_console.hpp:33:39: error: expected ‘,’ or ‘...’ before ‘<’ token
-   33 |     void CmdEipTxSet(const std::vector<std::string>& args);
-      |                                       ^
-make: *** [Makefile:216: build/plc_comm/main.o] Error 1
+    /home/pmtp25-8/projects/ros2_sim/MicroArmControllerRP4B/Lib/OpENer/source
+CMake Error: The current CMakeCache.txt directory /home/pmtp25-8/projects/ros2_sim/MicroArmControllerRP4B/MicroArmController/build/opener/CMakeCache.txt is different than the directory /mnt/projects/MicroArmControllerRP4B/MicroArmController/build/opener where CMakeCache.txt was created. This may result in binaries being created in the wrong place. If you are not sure, reedit the CMakeCache.txt
+CMake Error: The source "/home/pmtp25-8/projects/ros2_sim/MicroArmControllerRP4B/Lib/OpENer/source/CMakeLists.txt" does not match the source "/mnt/projects/MicroArmControllerRP4B/Lib/OpENer/source/CMakeLists.txt" used to generate cache.  Re-run cmake with a different source directory.
+make: *** [Makefile:140: opener_lib] Error 1
