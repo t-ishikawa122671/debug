@@ -51,7 +51,7 @@ wsl --install -d Ubuntu-24.04
 インストール完了後、指示に従って **PC を再起動** してください。
 再起動すると自動で Ubuntu の端末が開くので、任意の **UNIX ユーザー名** と **パスワード** を設定します（パスワード入力時は画面に文字が表示されませんが、正常に入力されています）。
 
-=== 2.2 動作確認（WSL2 と GUI 表示）
+=== 2.2 動作確認（WSL2 バージョン）
 
 Windows の PowerShell で以下を実行し、Ubuntu 24.04 の `VERSION` が `2` であることを確認します。
 
@@ -60,7 +60,7 @@ Windows の PowerShell で以下を実行し、Ubuntu 24.04 の `VERSION` が `2
 wsl -l -v
 ----
 
-* **確認ポイント**: `Ubuntu-24.04` の行に `Running` または `Stopped` と表示され、VERSION 列が `2` になっていれば成功です。
+* **確認ポイント**: `Ubuntu-24.04` の行の VERSION 列が `2` になっていれば成功です。
 
 次に、Windows のスタートメニューから **Ubuntu 24.04** を起動し、OS のバージョンを確認します。
 
@@ -76,7 +76,21 @@ lsb_release -a
 
 ここからのコマンドは、すべて **WSL2 の Ubuntu 24.04 ターミナル** 上で実行します。
 
-=== 3.1 ロケールとリポジトリの設定
+=== 3.1 事前確認：インターネット・DNS 疎通チェック
+
+WSL2 では環境によって外部サーバーの名前解決（DNS）が止まり、インストールに失敗することがあります。先に以下のコマンドで疎通を確認します。
+
+[source,bash]
+----
+ping -c 3 archive.ubuntu.com
+----
+
+* **確認ポイント**: `64 bytes from ...` のように応答が返ってくれば正常です。
+* **もし `Temporary failure in name resolution` と出た場合**:
+  1. Windows の PowerShell で `wsl --shutdown` を実行し、Ubuntu を開き直して再度 `ping` を試してください。
+  2. それでも直らない場合は、Ubuntu ターミナルで `echo "nameserver 8.8.8.8" | sudo tee /etc/resolv.conf` を実行してから再度 `ping` を試してください。
+
+=== 3.2 ロケールとリポジトリの設定
 
 [source,bash]
 ----
@@ -94,9 +108,10 @@ sudo curl -sSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key -o
 echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/ros-archive-keyring.gpg] http://packages.ros.org/ros2/ubuntu $(. /etc/os-release && echo $UBUNTU_CODENAME) main" | sudo tee /etc/apt/sources.list.d/ros2.list > /dev/null
 ----
 
-=== 3.2 ROS 2 Jazzy と依存パッケージ・Gazebo のインストール
+=== 3.3 ROS 2 Jazzy と依存パッケージ・Gazebo のインストール
 
 ROS 2 Jazzy 本体、および Gazebo Harmonic（`ros-jazzy-ros-gz`）と開発に必要なライブラリ・ツールを一括でインストールします。
+**必ず先頭に `sudo` を付けて実行してください**（付けないと `Permission denied` エラーになります）。
 
 [source,bash]
 ----
@@ -109,7 +124,9 @@ sudo apt install -y ros-jazzy-desktop \
   clang-tidy-18 clang-tools-18 cppcheck
 ----
 
-=== 3.3 インストール確認
+TIP: 途中で `E: Unable to fetch some archives` や `Temporary failure resolving` が出た場合は、上記の `sudo apt install` に **`--fix-missing`** オプションを付けて再実行してください（例：`sudo apt install -y --fix-missing ros-jazzy-desktop ...`）。
+
+=== 3.4 インストール確認
 
 以下のコマンドで ROS 2 と Gazebo が正しく導入されたか確認します。
 
@@ -124,7 +141,7 @@ gz sim --version
   * `ros2` のヘルプメッセージが表示されること。
   * Gazebo のバージョンとして `Gazebo Sim, version 8.x.x` が表示されること。
 
-=== 3.4 ターミナル起動時の自動読み込み設定（推奨）
+=== 3.5 ターミナル起動時の自動読み込み設定（推奨）
 
 毎回 `source /opt/ros/jazzy/setup.bash` を打つ手間を省くため、`.bashrc` に追記します。
 
@@ -136,18 +153,50 @@ source ~/.bashrc
 
 == 4. ソースコードの取得とビルド（初回のみ）
 
-=== 4.1 ワークスペースの作成とクローン
+=== 4.1 ワークスペースの作成とソースコードの配置
 
-標準の colcon ワークスペース構成（例：`~/micro_arm_ws/src`）を作成し、サブモジュール込みでリポジトリをクローンします。
+まず、WSL2 側にワークスペースのディレクトリを作成します。
 
 [source,bash]
 ----
 mkdir -p ~/micro_arm_ws/src
 cd ~/micro_arm_ws/src
+----
+
+その後、環境に合わせて **パターン A** または **パターン B** のいずれかを実施してください。
+
+==== 4.1.1 パターン A：Git からクローンする（推奨）
+
+SSH 鍵が設定済みで Bitbucket にアクセスできる場合は、サブモジュール（`micro_arm_description`）込みでクローンします。
+
+[source,bash]
+----
+cd ~/micro_arm_ws/src
 git clone --recurse-submodules git@ssh.bitbucket.org:qibitech/micro_arm_controller_ros2.git
 ----
 
 TIP: もし `--recurse-submodules` を付けずにクローンしてしまった場合は、`cd ~/micro_arm_ws/src/micro_arm_controller_ros2 && git submodule update --init` を実行してください。
+
+==== 4.1.2 パターン B：Windows PC のローカルからコピーする
+
+すでに Windows 側（例：`C:\Users\<ユーザー名>\Downloads\micro_arm_controller_ros2`）にソースコード一式がある場合は、WSL2 のホームディレクトリ配下へコピーします。
+
+NOTE: Windows 側のフォルダ（`/mnt/c/...`）上で直接ビルドすると、ビルド速度の低下や実行権限のエラーが起きるため、必ず WSL2 側（`~/micro_arm_ws/src/`）にコピーしてください。
+
+[source,bash]
+----
+# 例: Windows の Downloads フォルダからコピーする場合（パスは実際の配置場所に合わせて変更）
+cp -r /mnt/c/Users/<Windowsユーザー名>/Downloads/micro_arm_controller_ros2 ~/micro_arm_ws/src/
+----
+
+コピー後、シェルスクリプトや実行ファイルに余計な改行コード（CRLF）が入っていないか確認しつつ、サブモジュール（`micro_arm_description`）の中身が存在することを確認します。
+
+[source,bash]
+----
+ls -la ~/micro_arm_ws/src/micro_arm_controller_ros2/micro_arm_description
+----
+
+* **確認ポイント**: `micro_arm_description` フォルダ内に `package.xml` や `urdf` などのファイルが表示されていれば成功です。空の場合は、Windows 側の `micro_arm_description` フォルダも同じ場所へコピーしてください。
 
 === 4.2 ミネベアミツミ製バイナリのビルド
 
@@ -253,14 +302,14 @@ ros2 topic pub --once -w 1 /micro_arm/servo_cmd micro_arm_ros_interfaces/msg/Ser
 ros2 topic echo /micro_arm/cmd_result &
 
 # 関節角移動指令を送信（単位: rad）
-ros2 topic pub --once -w 1 /micro_arm/joint_angle_cmd micro_arm_ros_interfaces/msg/JointAngleCmd "{request_id: 2, angles: [0.2, 0.4, -0.6, 0.0, 0.8, 0.0], speed_percent: 30.0}"
+ros2 topic pub --once -w 1 /micro_arm/joint_angle_cmd micro_arm_ros_interfaces/msg/JointAngleCmd "{request_id: 2, angles: [0.3, 0.2, 0.0, 0.0, 0.0, 0.0]}"
 ----
 
 * **確認ポイント**:
-  * Gazebo 画面上でマイクロアームが指定の姿勢へ滑らかに動くこと。
+  * Gazebo 画面上でマイクロアームが指定の姿勢へ動くこと。
   * ターミナルに `request_id: 2` に対する `ACCEPTED`、続いて `FINISHED` が表示されること。
 
-NOTE: 次の移動コマンドを送る前に必ず `FINISHED` を待ってください。動作中に送ると `ERR_BUSY` で拒否されます。確認が終わったら `kill %1`（または `fg` → `Ctrl+C`）でバックグラウンドの `echo` を終了します。
+NOTE: 次の移動コマンドを送る前に必ず `FINISHED` を待ってください。確認が終わったら `kill %1`（または `fg` → `Ctrl+C`）でバックグラウンドの `echo` を終了します。
 
 === 6.4 主要トピック一覧（`/micro_arm` 名前空間）
 
@@ -321,7 +370,4 @@ colcon build --packages-select micro_arm_ros_interfaces micro_arm_ros_comm
 AMENT_CPPCHECK_ALLOW_SLOW_VERSIONS=1 colcon test --packages-select micro_arm_ros_interfaces micro_arm_ros_comm
 colcon test-result --verbose
 ----
-```[cite: 1, 2]
-
----
-もし「特定のステップでエラーが出た（例：Gazebo のウィンドウが開かない、SSH クローンで弾かれる、ビルドエラーが出る）」などの状況があれば、そのまま教えていただければ切り分け手順をご案内します。
+```[cite: 2]
