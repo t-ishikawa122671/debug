@@ -1,20 +1,7 @@
-pmtp25-8@PMTP2508:~/projects/ros2_sim$ ros2 topic pub --once -w 1 /micro_arm/joint_angle_cmd micro_arm_ros_interfaces/msg/JointAngleCmd "{request_id: 2, angles: [50.3, 50.2, 0.0, 0.0, 0.0, 0.0]}"
-publisher: beginning loop
-publishing #1: micro_arm_ros_interfaces.msg.JointAngleCmd(request_id=2, angles=array([50.3, 50.2,  0. ,  0. ,  0. ,  0. ]), relax_threshold=False, high_precision_target=[False, False, False, False, False, False], speed_percent=0.0, accel_time=0.0)
-
-request_id: 2
-tr_no: 5
-msg_id: 8193
-result_code: 0
-result_name: SUCCESS
-stage: 1
-stage_name: ACCEPTED
----
-request_id: 2
-tr_no: 5
-msg_id: 8193
-result_code: 2
-result_name: ERR_INVALID_PARAM
-stage: 3
-stage_name: FINISHED
----
+The following packages have unmet dependencies:
+ libibverbs-dev : Depends: ibverbs-providers (= 50.0-2build2) but 50.0-2ubuntu0.2 is to be installed
+                  Depends: libibverbs1 (= 50.0-2build2) but 50.0-2ubuntu0.2 is to be installed
+                  Depends: libnl-3-dev but it is not going to be installed
+                  Depends: libnl-route-3-dev but it is not going to be installed
+ libnuma-dev : Depends: libnuma1 (= 2.0.18-1build1) but 2.0.18-1ubuntu0.24.04.1 is to be installed
+E: Unable to correct problems, you have held broken packages.
