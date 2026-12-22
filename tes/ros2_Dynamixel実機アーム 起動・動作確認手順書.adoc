@@ -2,6 +2,8 @@
 :toc: left
 :toc-title: 目次
 :toclevels: 3
+:sectnums:
+:sectnumlevels: 3
 :source-highlighter: highlightjs
 
 == 概要
@@ -39,6 +41,47 @@ ls -l /dev/shm/MicroArm* /dev/shm/sem.MicroArm* 2>/dev/null
 ワークスペースのパス（`<path/to/workspace>`）は各環境に読み替えること（例：`~/micro_arm_ws`）。
 
 === 必要パッケージのインストール
+
+==== OS および ROS 2 Jazzy の導入状況確認
+まず、OS が Ubuntu 24.04（`noble`）であることと、ROS 2 Jazzy がインストールされているかを確認する。
+
+[source,bash]
+----
+lsb_release -a
+ls /opt/ros/
+----
+
+* *確認：* `Codename` が `noble` であること、および `ls /opt/ros/` に `jazzy` が表示されることを確認する。
+* `jazzy` が表示されない場合（未導入、または `humble` など別バージョンのみ入っている場合）は、次項の手順で Jazzy をインストールする。
+
+==== ROS 2 Jazzy のインストール（未導入の場合のみ）
+Ubuntu 24.04（`noble`）向けに公式 apt リポジトリを登録し、ROS 2 Jazzy を導入する。
+
+[source,bash]
+----
+sudo apt update && sudo apt install -y software-properties-common curl
+sudo add-apt-repository universe
+
+sudo curl -sSL https://raw.githubusercontent.com/ros/rosdistro/master/ros.key -o /usr/share/keyrings/ros-archive-keyring.gpg
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/ros-archive-keyring.gpg] http://packages.ros.org/ros2/ubuntu $(. /etc/os-release && echo $UBUNTU_CODENAME) main" | sudo tee /etc/apt/sources.list.d/ros2.list > /dev/null
+
+sudo apt update
+sudo apt install -y ros-jazzy-ros-base
+----
+
+* *確認：* `ls /opt/ros/` に `jazzy` が追加されていることを確認する。
+* 既存環境に `humble` が入っている場合は、`~/.bashrc` 内の `source /opt/ros/humble/setup.bash` をコメントアウトまたは削除し、Jazzy のみ読み込まれるように切り替える。
+
+[source,bash]
+----
+# ~/.bashrc 内の humble 設定を確認
+grep -n "humble" ~/.bashrc
+
+# 必要に応じて Jazzy の読み込みを追加
+echo "source /opt/ros/jazzy/setup.bash" >> ~/.bashrc
+----
+
+==== ビルド・開発用パッケージのインストール
 [source,bash]
 ----
 sudo apt update
@@ -78,15 +121,20 @@ make BIN_DIR=bin-pc BUILD_DIR=build-pc dbg_mem robot_control
 *確認：* `bin-pc/dbg_mem` および `bin-pc/robot_control` が生成されていることを確認する。
 
 === ROS 2 パッケージのビルド
-実機のみ動かす場合、`micro_arm_gazebo_simulation` は省略しても問題ない。
+Humble など別バージョンでビルドしたキャッシュが残っている場合は、先に `build` / `install` / `log` を削除してから Jazzy でビルドする。実機のみ動かす場合、`micro_arm_gazebo_simulation` は省略しても問題ない。
 
 [source,bash]
 ----
 cd ~/micro_arm_ws
+# 別バージョンのビルドキャッシュがある場合は削除
+rm -rf build install log
+
 source /opt/ros/jazzy/setup.bash
 colcon build --packages-select micro_arm_ros_interfaces micro_arm_ros_comm micro_arm_description
 source install/setup.bash
 ----
+
+*確認：* `echo $ROS_DISTRO` が `jazzy` と表示され、`colcon build` がエラーなく完了すること。
 
 == 実機起動手順（ターミナル別）
 以下の手順を3つのターミナルで順番に実行する。
@@ -130,6 +178,7 @@ sudo chmod 666 /dev/shm/MicroArm* /dev/shm/sem.MicroArm*
 [source,bash]
 ----
 cd ~/micro_arm_ws
+source /opt/ros/jazzy/setup.bash
 source install/setup.bash
 ros2 launch micro_arm_ros_comm ros_comm_node.launch.py
 ----
@@ -148,6 +197,7 @@ ros2 node list | grep -c ros_comm_node
 [source,bash]
 ----
 cd ~/micro_arm_ws
+source /opt/ros/jazzy/setup.bash
 source install/setup.bash
 ros2 topic echo --once /micro_arm/robot_state
 ----
@@ -172,6 +222,7 @@ ros2 topic echo /micro_arm/cmd_result
 [source,bash]
 ----
 cd ~/micro_arm_ws
+source /opt/ros/jazzy/setup.bash
 source install/setup.bash
 ros2 topic pub --once -w 1 /micro_arm/servo_cmd micro_arm_ros_interfaces/msg/ServoCmd "{request_id: 1, 'on': true}"
 ----
