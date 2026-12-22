@@ -1,0 +1,217 @@
+= micro_arm_controller_ros2 Dynamixel実機アーム 起動・動作確認手順書
+:toc: left
+:toc-title: 目次
+:toclevels: 3
+:source-highlighter: highlightjs
+
+== 概要
+本手順書は、ROS 2対応前の既存環境が導入済みの Raspberry Pi 上において、ROS 2対応の `micro_arm_controller_ros2` を用いて Dynamixel アーム（実機）を起動・制御する手順をまとめたものである。
+
+=== 前提・構成上の注意点
+* 本環境では、従来の `upper_comm` の代わりに ROS 2 通信ノード（`micro_arm_ros_comm`）を共有メモリ（SHM）ゲートウェイとして使用する。
+* **`upper_comm` と `micro_arm_ros_comm` は同時に起動してはならない。** 二重起動すると `cmd_result` が破棄される、あるいは `ERR_BUSY` で指令が拒否される原因となる。
+* 実機制御では Gazebo シミュレーションおよび SHM ブリッジ（`micro_arm_gazebo_simulation`）は起動しない。
+* 資料上、ROS 2 インターフェース経由での実機動作は未検証（`<TBD>`）の項目を含むため、初回は必ず低速設定・単体確認から段階的に実施すること。
+
+== 事前準備：旧環境の停止とクリーンアップ
+ROS 2対応前のプロセスや古い共有メモリ（SHM）が残っていると、初期化エラーや競合の原因になるため、作業前にすべて停止・削除する。
+
+[source,bash]
+----
+# 既存プロセス（旧upper_commや残留robot_control等）の停止
+sudo pkill -9 robot_control
+pkill -9 upper_comm
+pkill -9 ros_comm_node
+
+# 共有メモリおよびセマフォの削除
+sudo rm -f /dev/shm/MicroArmControllerSHM /dev/shm/MicroArmGazeboSHM /dev/shm/sem.MicroArmInitSemaphore
+----
+
+*確認：* 以下のコマンドで関連プロセスおよび SHM ファイルが残っていないことを確認する。
+
+[source,bash]
+----
+ps -ef | grep -E "robot_control|upper_comm|ros_comm_node" | grep -v grep
+ls -l /dev/shm/MicroArm* /dev/shm/sem.MicroArm* 2>/dev/null
+----
+
+== パッケージ導入とビルド
+ワークスペースのパス（`<path/to/workspace>`）は各環境に読み替えること（例：`~/micro_arm_ws`）。
+
+=== 必要パッケージのインストール
+[source,bash]
+----
+sudo apt update
+sudo apt install -y ros-dev-tools g++ make cmake python3 \
+  libboost-dev libboost-system-dev libboost-thread-dev \
+  libyaml-cpp-dev libudev-dev \
+  ros-jazzy-xacro ros-jazzy-robot-state-publisher
+----
+
+=== リポジトリ取得（新規クローンまたは更新）
+新規に取得する場合は、`micro_arm_description` サブモジュールを含めてクローンする。
+
+[source,bash]
+----
+mkdir -p ~/micro_arm_ws/src && cd ~/micro_arm_ws/src
+git clone --recurse-submodules git@ssh.bitbucket.org:qibitech/micro_arm_controller_ros2.git
+----
+
+既存のワークスペースを更新する場合は、サブモジュールを初期化する。旧構成で `micro_arm_description` が別フォルダとして並存していると `colcon build` が失敗するため、退避・削除しておく。
+
+[source,bash]
+----
+git -C ~/micro_arm_ws/src/micro_arm_controller_ros2 pull
+git -C ~/micro_arm_ws/src/micro_arm_controller_ros2 submodule update --init
+# 旧フォルダがある場合のみ（未コミットの変更がないか確認の上で実行）
+# rm -rf ~/micro_arm_ws/src/micro_arm_description
+# rm -rf ~/micro_arm_ws/build/micro_arm_description ~/micro_arm_ws/install/micro_arm_description
+----
+
+=== コントローラバイナリのビルド
+[source,bash]
+----
+cd ~/micro_arm_ws/src/micro_arm_controller_ros2/MicroArmControllerRP4B/MicroArmController
+make BIN_DIR=bin-pc BUILD_DIR=build-pc dbg_mem robot_control
+----
+
+*確認：* `bin-pc/dbg_mem` および `bin-pc/robot_control` が生成されていることを確認する。
+
+=== ROS 2 パッケージのビルド
+実機のみ動かす場合、`micro_arm_gazebo_simulation` は省略しても問題ない。
+
+[source,bash]
+----
+cd ~/micro_arm_ws
+source /opt/ros/jazzy/setup.bash
+colcon build --packages-select micro_arm_ros_interfaces micro_arm_ros_comm micro_arm_description
+source install/setup.bash
+----
+
+== 実機起動手順（ターミナル別）
+以下の手順を3つのターミナルで順番に実行する。
+
+=== ターミナル1：共有メモリ（SHM）の作成
+[source,bash]
+----
+cd ~/micro_arm_ws/src/micro_arm_controller_ros2/MicroArmControllerRP4B/MicroArmController
+./bin-pc/dbg_mem --create
+----
+
+*確認：* `[dbg_mem] Shared Memory Created.` と表示されること。
+
+=== ターミナル2：robot_control の起動（Dynamixel実機モード）
+ハードウェアアクセス権限が必要な場合は `sudo` を付けて起動する。
+
+[source,bash]
+----
+cd ~/micro_arm_ws/src/micro_arm_controller_ros2/MicroArmControllerRP4B/MicroArmController
+sudo ./bin-pc/robot_control -dynm -dh dyn --default-params
+----
+
+[cols="1,3",options="header"]
+|===
+|オプション |説明
+|`-dynm` |制御対象ハードウェアを Dynamixel（XM430等）モードとして動作させる
+|`-dh dyn` |運動学計算のDHパラメータを Dynamixel アームモデルに切り替える
+|`--default-params` |ハードコードされたデフォルトパラメータで起動する
+|===
+
+*権限変更（sudo起動時のみ）：* 一般ユーザーで動く `ros_comm_node` から SHM へアクセスできるよう権限を変更する。
+
+[source,bash]
+----
+sudo chmod 666 /dev/shm/MicroArm* /dev/shm/sem.MicroArm*
+----
+
+*確認：* `[RobotControl] Initialization Complete.` と表示され、`>` プロンプトで待機状態になること。
+
+=== ターミナル3：ros_comm_node の起動
+[source,bash]
+----
+cd ~/micro_arm_ws
+source install/setup.bash
+ros2 launch micro_arm_ros_comm ros_comm_node.launch.py
+----
+
+*確認：* 以下のコマンドの出力が `1` であること。
+
+[source,bash]
+----
+ros2 node list | grep -c ros_comm_node
+----
+
+== 動作確認と動作指令（ターミナル4）
+初回は周辺に障害物がないこと、非常停止をいつでも押せる状態であることを確認してから実行する。
+
+=== 状態確認
+[source,bash]
+----
+cd ~/micro_arm_ws
+source install/setup.bash
+ros2 topic echo --once /micro_arm/robot_state
+----
+
+*確認ポイント：*
+
+* `joint_state_valid: true`
+* `errors: []`（空であること）
+* `estop_active: false` / `protective_stop: false`
+
+=== 結果監視の開始
+[source,bash]
+----
+ros2 topic echo /micro_arm/cmd_result
+----
+
+※ ログが重複するため、`ros2 topic echo` は1つだけ起動すること。
+
+=== サーボON
+別ターミナルを開き、以下を実行する。`'on'` は YAML の boolean 解釈を避けるため必ずシングルクォートで囲む。
+
+[source,bash]
+----
+cd ~/micro_arm_ws
+source install/setup.bash
+ros2 topic pub --once -w 1 /micro_arm/servo_cmd micro_arm_ros_interfaces/msg/ServoCmd "{request_id: 1, 'on': true}"
+----
+
+*確認：* `cmd_result` が `FINISHED` になり、以下で `true` が返ること、および実機のトルクが入っていることを確認する。
+
+[source,bash]
+----
+ros2 topic echo --once /micro_arm/robot_state --field servo_on
+----
+
+=== 関節角度指令の送信（低速テスト）
+[source,bash]
+----
+ros2 topic pub --once -w 1 /micro_arm/joint_angle_cmd micro_arm_ros_interfaces/msg/JointAngleCmd "{request_id: 2, angles: [0.2, 0.2, -0.2, 0.0, 0.2, 0.0], speed_percent: 20.0}"
+----
+
+*注意点：*
+
+* `angles` の単位は **ラジアン（rad）** である。度数（deg）で送ると `joint limit error` となる。
+* `request_id` は送信ごとに別の番号を指定し、`FINISHED` を待ってから次の指令を送る。
+* 初回は `speed_percent` を `20.0` 〜 `30.0` 程度に下げて動作を確認する。
+
+== 終了とクリーンアップ
+各ターミナルで `Ctrl+C` を押して終了する。`robot_control` が応答しない場合は、以下で強制終了し SHM を削除する。
+
+[source,bash]
+----
+sudo pkill -9 robot_control
+pkill -9 ros_comm_node
+sudo rm -f /dev/shm/MicroArmControllerSHM /dev/shm/MicroArmGazeboSHM /dev/shm/sem.MicroArmInitSemaphore
+----
+
+== トラブルシューティング
+[cols="2,3,4",options="header"]
+|===
+|症状 |確認コマンド・操作 |対処ポイント
+|`joint_state_valid: false` のまま |`ls -l /dev/shm/MicroArm* /dev/shm/sem.MicroArm*` |root所有になっている場合は `sudo chmod 666` を実行する
+|サーボONが `ACCEPTED` で止まる |ターミナル2（`>`）で `stat` → `sv` → `1` |コンソール直接操作で `IDLE` に遷移するか切り分ける
+|`ERR_BUSY` で指令が拒否される |`ros2 node list \| grep -c ros_comm_node` |`upper_comm` や2つ目の `ros_comm_node` が起動していないか確認する
+|`joint limit error` が発生する |送信値の単位確認 |`angles` を deg ではなく **rad** で指定しているか確認する
+|`Ctrl+C` で `robot_control` が落ちない |`sudo pkill -9 robot_control` |`sudo` 起動時は終了にも `sudo` が必要。消えなければ PID 指定で強制終了する
+|===
