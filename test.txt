@@ -1,15 +1,20 @@
-pmtp25-8@PMTP2508:~/projects/ros2_sim/MicroArmControllerRP4B/MicroArmController$ make all
-Checking OpENer source at: ../Lib/OpENer/source
-Running CMake for OpENer...
-cd build/opener && cmake -DOPENER_INSTALL_AS_LIB=ON -DOpENer_PLATFORM=POSIX \
-        -DOpENer_TRACES=OFF \
-    -DOpENer_Device_Config_Vendor_Id=1725 \
-    -DOpENer_Device_Config_Device_Type=43 \
-    -DOpENer_Device_Config_Product_Code=3431 \
-    -DOpENer_Device_Config_Device_Name="MA-CLEI1" \
-    -DOpENer_Device_Major_Version=1 \
-    -DOpENer_Device_Minor_Version=1 \
-    /home/pmtp25-8/projects/ros2_sim/MicroArmControllerRP4B/Lib/OpENer/source
-CMake Error: The current CMakeCache.txt directory /home/pmtp25-8/projects/ros2_sim/MicroArmControllerRP4B/MicroArmController/build/opener/CMakeCache.txt is different than the directory /mnt/projects/MicroArmControllerRP4B/MicroArmController/build/opener where CMakeCache.txt was created. This may result in binaries being created in the wrong place. If you are not sure, reedit the CMakeCache.txt
-CMake Error: The source "/home/pmtp25-8/projects/ros2_sim/MicroArmControllerRP4B/Lib/OpENer/source/CMakeLists.txt" does not match the source "/mnt/projects/MicroArmControllerRP4B/Lib/OpENer/source/CMakeLists.txt" used to generate cache.  Re-run cmake with a different source directory.
-make: *** [Makefile:140: opener_lib] Error 1
+pmtp25-8@PMTP2508:~/projects/ros2_sim$ ros2 topic pub --once -w 1 /micro_arm/joint_angle_cmd micro_arm_ros_interfaces/msg/JointAngleCmd "{request_id: 2, angles: [50.3, 50.2, 0.0, 0.0, 0.0, 0.0]}"
+publisher: beginning loop
+publishing #1: micro_arm_ros_interfaces.msg.JointAngleCmd(request_id=2, angles=array([50.3, 50.2,  0. ,  0. ,  0. ,  0. ]), relax_threshold=False, high_precision_target=[False, False, False, False, False, False], speed_percent=0.0, accel_time=0.0)
+
+request_id: 2
+tr_no: 5
+msg_id: 8193
+result_code: 0
+result_name: SUCCESS
+stage: 1
+stage_name: ACCEPTED
+---
+request_id: 2
+tr_no: 5
+msg_id: 8193
+result_code: 2
+result_name: ERR_INVALID_PARAM
+stage: 3
+stage_name: FINISHED
+---
