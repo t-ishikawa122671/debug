@@ -1,34 +1,97 @@
-pi@raspberrypi:~/projects/MicroArmControllerRP4B/MicroArmController$ make all
-Checking OpENer source at: ../Lib/OpENer/source
-Running CMake for OpENer...
-cd build/opener && cmake -DOPENER_INSTALL_AS_LIB=ON -DOpENer_PLATFORM=POSIX \
-        -DOpENer_TRACES=OFF \
-    -DOpENer_Device_Config_Vendor_Id=1725 \
-    -DOpENer_Device_Config_Device_Type=43 \
-    -DOpENer_Device_Config_Product_Code=3431 \
-    -DOpENer_Device_Config_Device_Name="MA-CLEI1" \
-    -DOpENer_Device_Major_Version=1 \
-    -DOpENer_Device_Minor_Version=1 \
-    /home/pi/projects/MicroArmControllerRP4B/Lib/OpENer/source
--- Could NOT find Doxygen (missing: DOXYGEN_EXECUTABLE)
-Doxygen needs to be installed to generate the Doxygen documentation
--- No additional activated objects
--- Configuring done (0.1s)
--- Generating done (0.1s)
--- Build files have been written to: /home/pi/projects/MicroArmControllerRP4B/MicroArmController/build/opener
-Running Make for OpENer...
-make -C build/opener --no-print-directory
-[ 11%] Built target Utils
-[ 20%] Built target ENET_ENCAP
-[ 63%] Built target CIP
-[ 70%] Built target PLATFORM_GENERIC
-[ 79%] Built target POSIXPLATFORM
-[ 90%] Built target NVDATA
-[ 95%] Built target SAMPLE_APP
-[100%] Built target OpENer
-Linking System Manager...
-g++  -o bin/system_manager build/system_manager/main.o build/system_manager/app/ipc_manager.o build/system_manager/app/dbg/DbgCmdIf.o build/system_manager/app/system_manager.o build/system_manager/app/process_manager.o -lboost_system -lboost_thread -lpthread -lrt -lyaml-cpp -ludev -lstdc++fs
-/usr/bin/ld: cannot find -lyaml-cpp: No such file or directory
-/usr/bin/ld: cannot find -ludev: No such file or directory
-collect2: error: ld returned 1 exit status
-make: *** [Makefile:156: bin/system_manager] Error 1
+src/robot_control/src/app/RobotControl.cpp:23:1: warning:   when initialized here [-Wreorder]
+   23 | RobotControl::RobotControl(const AppConfig& config)
+      | ^~~~~~~~~~~~
+src/robot_control/include/app/RobotControl.hpp:72:21: warning: ‘robot_control::app::RobotControl::mechModel’ will be initialized after [-Wreorder]
+   72 |     MechanicalModel mechModel;
+      |                     ^~~~~~~~~
+src/robot_control/include/app/RobotControl.hpp:66:12: warning:   ‘double robot_control::app::RobotControl::controlCycleMs’ [-Wreorder]
+   66 |     double controlCycleMs;  //動作中の変更は不可
+      |            ^~~~~~~~~~~~~~
+src/robot_control/src/app/RobotControl.cpp:23:1: warning:   when initialized here [-Wreorder]
+   23 | RobotControl::RobotControl(const AppConfig& config)
+      | ^~~~~~~~~~~~
+g++ -std=c++17 -Wall -Wextra -O0 -g -Iinclude -I../Lib -Isrc/robot_control/include -c src/robot_control/src/app/Executor.cpp -o build/robot_control/app/Executor.o
+In file included from src/robot_control/src/app/Executor.cpp:1:
+src/robot_control/include/app/Executor.hpp: In constructor ‘robot_control::app::Executor::Executor(double, const RobotParams&, const SystemParams&, robot_control::TargetModule)’:
+src/robot_control/include/app/Executor.hpp:154:26: warning: ‘robot_control::app::Executor::trajCalc’ will be initialized after [-Wreorder]
+  154 |     TrajectoryCalculator trajCalc;
+      |                          ^~~~~~~~
+src/robot_control/include/app/Executor.hpp:152:18: warning:   ‘robot_control::TargetModule robot_control::app::Executor::targetModule’ [-Wreorder]
+  152 |     TargetModule targetModule;
+      |                  ^~~~~~~~~~~~
+src/robot_control/src/app/Executor.cpp:10:1: warning:   when initialized here [-Wreorder]
+   10 | Executor::Executor(double control_cycle_ms, const RobotParams& robot_params, const SystemParams& sys_params, TargetModule target_module)
+      | ^~~~~~~~
+src/robot_control/src/app/Executor.cpp: In member function ‘void robot_control::app::Executor::checkSafety(const robot_control::RobotCurrentState&)’:
+src/robot_control/src/app/Executor.cpp:136:10: warning: unused variable ‘partial_servo_error’ [-Wunused-variable]
+  136 |     bool partial_servo_error = current_state.PartialServoOn &&
+      |          ^~~~~~~~~~~~~~~~~~~
+g++ -std=c++17 -Wall -Wextra -O0 -g -Iinclude -I../Lib -c ../Lib/MmioSerial/src/UartDriver.cpp -o build/lib/MmioSerial/src/UartDriver.o
+g++ -std=c++17 -Wall -Wextra -O0 -g -Iinclude -I../Lib -c ../Lib/MmioGpio/src/GpioDriver.cpp -o build/lib/MmioGpio/src/GpioDriver.o
+Linking Robot Control with Libs...
+g++  -o bin/robot_control build/robot_control/main.o build/robot_control/mid/dynamixel/xm430/Xm430Comm.o build/robot_control/mid/dynamixel/microarm/MicroArmComm.o build/robot_control/mid/dynamixel/core/DynamixelBus.o build/robot_control/mid/dynamixel/core/DynamixelPhy.o build/robot_control/mid/gazebo/GazeboComm.o build/robot_control/mid/SharedMemoryWrapper.o build/robot_control/mid/dummy/DummyMotorHandler.o build/robot_control/app/Executor_Cmd.o build/robot_control/app/AppConfig.o build/robot_control/app/dbg/DebugFunc.o build/robot_control/app/dbg/CsvParser.o build/robot_control/app/dbg/DebugCmdIf.o build/robot_control/app/dbg/SequenceExecutor.o build/robot_control/app/dbg/DebugCmdIf_Actuator.o build/robot_control/app/Executor_Tick.o build/robot_control/app/kinematics/Converter.o build/robot_control/app/kinematics/Kinematics.o build/robot_control/app/TrajectoryCalculator.o build/robot_control/app/ParameterManager.o build/robot_control/app/motion/TrapezoidalProfile.o build/robot_control/app/motion/PtpMotionSegment.o build/robot_control/app/motion/LinMotionSegment.o build/robot_control/app/motion/JerklessProfile.o build/robot_control/app/motion/CpMotionSegment.o build/robot_control/app/RobotControl.o build/robot_control/app/Executor.o build/lib/MmioSerial/src/UartDriver.o build/lib/MmioGpio/src/GpioDriver.o -lboost_system -lboost_thread -lpthread -lrt -lyaml-cpp -ludev -lstdc++fs
+g++ -std=c++17 -Wall -Wextra -O0 -g -Iinclude -I../Lib -Isrc/upper_comm/include -c src/upper_comm/src/main.cpp -o build/upper_comm/main.o
+g++ -std=c++17 -Wall -Wextra -O0 -g -Iinclude -I../Lib -Isrc/upper_comm/include -c src/upper_comm/src/mid/shared_memory_wrapper.cpp -o build/upper_comm/mid/shared_memory_wrapper.o
+g++ -std=c++17 -Wall -Wextra -O0 -g -Iinclude -I../Lib -Isrc/upper_comm/include -c src/upper_comm/src/mid/message_parser.cpp -o build/upper_comm/mid/message_parser.o
+g++ -std=c++17 -Wall -Wextra -O0 -g -Iinclude -I../Lib -Isrc/upper_comm/include -c src/upper_comm/src/mid/response_builder.cpp -o build/upper_comm/mid/response_builder.o
+src/upper_comm/src/mid/response_builder.cpp: In member function ‘upper_comm::mid::TxPacketBuffer upper_comm::mid::ResponseBuilder::BuildStatusResponse(uint16_t, const upper_comm::SystemStatusCache&)’:
+src/upper_comm/src/mid/response_builder.cpp:28:10: warning: variable ‘part1_sync’ set but not used [-Wunused-but-set-variable]
+   28 |     auto part1_sync = cache.part1;
+      |          ^~~~~~~~~~
+src/upper_comm/src/mid/response_builder.cpp:31:10: warning: variable ‘part2_sync’ set but not used [-Wunused-but-set-variable]
+   31 |     auto part2_sync = cache.part2;
+      |          ^~~~~~~~~~
+g++ -std=c++17 -Wall -Wextra -O0 -g -Iinclude -I../Lib -Isrc/upper_comm/include -c src/upper_comm/src/drv/tcp_dummy_server.cpp -o build/upper_comm/drv/tcp_dummy_server.o
+In file included from src/upper_comm/src/drv/tcp_dummy_server.cpp:1:
+src/upper_comm/include/drv/tcp_dummy_server.hpp: In constructor ‘upper_comm::drv::TcpDummyServer::TcpDummyServer()’:
+src/upper_comm/include/drv/tcp_dummy_server.hpp:36:10: warning: ‘upper_comm::drv::TcpDummyServer::isConnected’ will be initialized after [-Wreorder]
+   36 |     bool isConnected;
+      |          ^~~~~~~~~~~
+src/upper_comm/include/drv/tcp_dummy_server.hpp:34:9: warning:   ‘int upper_comm::drv::TcpDummyServer::serverEventFd’ [-Wreorder]
+   34 |     int serverEventFd; // 接続(Accept)発火用
+      |         ^~~~~~~~~~~~~
+src/upper_comm/src/drv/tcp_dummy_server.cpp:8:1: warning:   when initialized here [-Wreorder]
+    8 | TcpDummyServer::TcpDummyServer() : isConnected(false), serverEventFd(-1), clientEventFd(-1) {
+      | ^~~~~~~~~~~~~~
+src/upper_comm/src/drv/tcp_dummy_server.cpp: In member function ‘virtual bool upper_comm::drv::TcpDummyServer::Initialize(int, const std::string&)’:
+src/upper_comm/src/drv/tcp_dummy_server.cpp:19:62: warning: unused parameter ‘ip_address’ [-Wunused-parameter]
+   19 | bool TcpDummyServer::Initialize(int port, const std::string& ip_address) {
+      |                                           ~~~~~~~~~~~~~~~~~~~^~~~~~~~~~
+src/upper_comm/src/drv/tcp_dummy_server.cpp: In member function ‘virtual bool upper_comm::drv::TcpDummyServer::SendData(const upper_comm::mid::TxPacketBuffer&)’:
+src/upper_comm/src/drv/tcp_dummy_server.cpp:75:58: warning: unused parameter ‘buffer’ [-Wunused-parameter]
+   75 | bool TcpDummyServer::SendData(const mid::TxPacketBuffer& buffer) {
+      |                               ~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~
+g++ -std=c++17 -Wall -Wextra -O0 -g -Iinclude -I../Lib -Isrc/upper_comm/include -c src/upper_comm/src/drv/tcp_server_handler.cpp -o build/upper_comm/drv/tcp_server_handler.o
+g++ -std=c++17 -Wall -Wextra -O0 -g -Iinclude -I../Lib -Isrc/upper_comm/include -c src/upper_comm/src/app/internal_command_handler.cpp -o build/upper_comm/app/internal_command_handler.o
+src/upper_comm/src/app/internal_command_handler.cpp: In member function ‘robot_control::command::ResultCode upper_comm::app::InternalCommandHandler::handleVariableCommand(uint16_t, const std::vector<unsigned char>&, upper_comm::mid::SharedMemoryWrapper&, std::vector<unsigned char>&)’:
+src/upper_comm/src/app/internal_command_handler.cpp:237:10: warning: variable ‘extractUint16’ set but not used [-Wunused-but-set-variable]
+  237 |     auto extractUint16 = [](const std::vector<uint8_t>& p, size_t& o) -> uint16_t {
+      |          ^~~~~~~~~~~~~
+g++ -std=c++17 -Wall -Wextra -O0 -g -Iinclude -I../Lib -Isrc/upper_comm/include -c src/upper_comm/src/app/dbg/communication_debugger.cpp -o build/upper_comm/app/dbg/communication_debugger.o
+g++ -std=c++17 -Wall -Wextra -O0 -g -Iinclude -I../Lib -Isrc/upper_comm/include -c src/upper_comm/src/app/transaction_manager.cpp -o build/upper_comm/app/transaction_manager.o
+g++ -std=c++17 -Wall -Wextra -O0 -g -Iinclude -I../Lib -Isrc/upper_comm/include -c src/upper_comm/src/app/communication_event_loop.cpp -o build/upper_comm/app/communication_event_loop.o
+g++ -std=c++17 -Wall -Wextra -O0 -g -Iinclude -I../Lib -Isrc/upper_comm/include -c src/upper_comm/src/app/status_collector.cpp -o build/upper_comm/app/status_collector.o
+g++ -std=c++17 -Wall -Wextra -O0 -g -Iinclude -I../Lib -Isrc/upper_comm/include -c src/upper_comm/src/app/command_dispatcher.cpp -o build/upper_comm/app/command_dispatcher.o
+g++ -std=c++17 -Wall -Wextra -O0 -g -Iinclude -I../Lib -Isrc/upper_comm/include -c src/upper_comm/src/app/app_config.cpp -o build/upper_comm/app/app_config.o
+g++ -std=c++17 -Wall -Wextra -O0 -g -Iinclude -I../Lib -Isrc/upper_comm/include -c src/upper_comm/src/app/io_logic_controller.cpp -o build/upper_comm/app/io_logic_controller.o
+Linking Upper Comm...
+g++  -o bin/upper_comm build/upper_comm/main.o build/upper_comm/mid/shared_memory_wrapper.o build/upper_comm/mid/message_parser.o build/upper_comm/mid/response_builder.o build/upper_comm/drv/tcp_dummy_server.o build/upper_comm/drv/tcp_server_handler.o build/upper_comm/app/internal_command_handler.o build/upper_comm/app/dbg/communication_debugger.o build/upper_comm/app/transaction_manager.o build/upper_comm/app/communication_event_loop.o build/upper_comm/app/status_collector.o build/upper_comm/app/command_dispatcher.o build/upper_comm/app/app_config.o build/upper_comm/app/io_logic_controller.o -lboost_system -lboost_thread -lpthread -lrt -lyaml-cpp -ludev -lstdc++fs
+g++ -std=c++17 -Wall -Wextra -O0 -g -Iinclude -I../Lib -Isrc/plc_comm/include -I../Lib/OpENer/source/src -I../Lib/OpENer/source/src/ports -I../Lib/OpENer/source/src/ports/POSIX -I../Lib/OpENer/source/src/ports/POSIX/sample_application -I../Lib/OpENer/source/src/cip -I../Lib/OpENer/source/src/utils -I../Lib/OpENer/source/src/enet_encap -I../Lib/OpENer/source/src/ports/nvdata -DPC_OPENER_ETHERNET_BUFFER_SIZE=512 -DOPENER_CONSUMED_DATA_HAS_RUN_IDLE_HEADER=1 -DOPENER_TRACE_LEVEL=0x0F -c src/plc_comm/src/main.cpp -o build/plc_comm/main.o
+In file included from src/plc_comm/src/main.cpp:5:
+src/plc_comm/include/app/debug_console.hpp:24:73: error: ‘std::vector’ has not been declared
+   24 |     void ParseCommandLine(const std::string& line, std::string& outCmd, std::vector<std::string>& outArgs);
+      |                                                                         ^~~
+src/plc_comm/include/app/debug_console.hpp:24:84: error: expected ‘,’ or ‘...’ before ‘<’ token
+   24 | ParseCommandLine(const std::string& line, std::string& outCmd, std::vector<std::string>& outArgs);
+      |                                                                           ^
+
+src/plc_comm/include/app/debug_console.hpp:33:33: error: ‘vector’ in namespace ‘std’ does not name a template type
+   33 |     void CmdEipTxSet(const std::vector<std::string>& args);
+      |                                 ^~~~~~
+src/plc_comm/include/app/debug_console.hpp:1:1: note: ‘std::vector’ is defined in header ‘<vector>’; did you forget to ‘#include <vector>’?
+  +++ |+#include <vector>
+    1 | #ifndef PLC_COMM_DEBUG_CONSOLE_HPP
+src/plc_comm/include/app/debug_console.hpp:33:39: error: expected ‘,’ or ‘...’ before ‘<’ token
+   33 |     void CmdEipTxSet(const std::vector<std::string>& args);
+      |                                       ^
+make: *** [Makefile:216: build/plc_comm/main.o] Error 1
