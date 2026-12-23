@@ -10,6 +10,25 @@ cd build/opener && cmake -DOPENER_INSTALL_AS_LIB=ON -DOpENer_PLATFORM=POSIX \
     -DOpENer_Device_Major_Version=1 \
     -DOpENer_Device_Minor_Version=1 \
     /home/pi/projects/MicroArmControllerRP4B/Lib/OpENer/source
-CMake Error: The current CMakeCache.txt directory /home/pi/projects/MicroArmControllerRP4B/MicroArmController/build/opener/CMakeCache.txt is different than the directory /mnt/projects/MicroArmControllerRP4B/MicroArmController/build/opener where CMakeCache.txt was created. This may result in binaries being created in the wrong place. If you are not sure, reedit the CMakeCache.txt
-CMake Error: The source "/home/pi/projects/MicroArmControllerRP4B/Lib/OpENer/source/CMakeLists.txt" does not match the source "/mnt/projects/MicroArmControllerRP4B/Lib/OpENer/source/CMakeLists.txt" used to generate cache.  Re-run cmake with a different source directory.
-make: *** [Makefile:140: opener_lib] Error 1
+-- Could NOT find Doxygen (missing: DOXYGEN_EXECUTABLE)
+Doxygen needs to be installed to generate the Doxygen documentation
+-- No additional activated objects
+-- Configuring done (0.1s)
+-- Generating done (0.1s)
+-- Build files have been written to: /home/pi/projects/MicroArmControllerRP4B/MicroArmController/build/opener
+Running Make for OpENer...
+make -C build/opener --no-print-directory
+[ 11%] Built target Utils
+[ 20%] Built target ENET_ENCAP
+[ 63%] Built target CIP
+[ 70%] Built target PLATFORM_GENERIC
+[ 79%] Built target POSIXPLATFORM
+[ 90%] Built target NVDATA
+[ 95%] Built target SAMPLE_APP
+[100%] Built target OpENer
+Linking System Manager...
+g++  -o bin/system_manager build/system_manager/main.o build/system_manager/app/ipc_manager.o build/system_manager/app/dbg/DbgCmdIf.o build/system_manager/app/system_manager.o build/system_manager/app/process_manager.o -lboost_system -lboost_thread -lpthread -lrt -lyaml-cpp -ludev -lstdc++fs
+/usr/bin/ld: cannot find -lyaml-cpp: No such file or directory
+/usr/bin/ld: cannot find -ludev: No such file or directory
+collect2: error: ld returned 1 exit status
+make: *** [Makefile:156: bin/system_manager] Error 1
